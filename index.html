@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>测测你的粤剧人格 | 纯日常版</title>
+<!-- 新增：html2canvas 用于截图 -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<style>
+  /* 样式完全保持不变，只增加一个按钮样式，已包含在下方 */
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; overflow: hidden; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: linear-gradient(160deg, #3a0a0a 0%, #5c1a1a 25%, #6b3a0a 60%, #2a1a0a 100%);
+    color: #f5e6c8;
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    position: relative;
+  }
+  body::before {
+    content: '';
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background:
+      radial-gradient(circle at 20% 20%, rgba(255,200,100,0.08) 0%, transparent 50%),
+      radial-gradient(circle at 80% 80%, rgba(255,150,50,0.06) 0%, transparent 50%);
+    pointer-events: none;
+    z-index: 0;
+  }
+  .app-container {
+    width: 100%;
+    max-width: 420px;
+    height: 100vh;
+    max-height: 900px;
+    position: relative;
+    overflow: hidden;
+    z-index: 1;
+  }
+  .page {
+    position: absolute;
+    top: 0; left: 0; right: 0; bottom: 0;
+    padding: 24px 20px;
+    display: flex;
+    flex-direction: column;
+    transition: transform 0.45s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.45s ease;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  .page.hidden-left { transform: translateX(-100%); opacity: 0; pointer-events: none; }
+  .page.hidden-right { transform: translateX(100%); opacity: 0; pointer-events: none; }
+  .page.active { transform: translateX(0); opacity: 1; pointer-events: auto; }
+
+  .welcome-page { justify-content: center; align-items: center; text-align: center; padding: 40px 28px; }
+  .welcome-icon { font-size: 64px; margin-bottom: 20px; animation: float 3s ease-in-out infinite; }
+  @keyframes float { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+  .welcome-title { font-size: 28px; font-weight: 700; color: #ffd700; text-shadow: 0 2px 12px rgba(255,215,0,0.3); margin-bottom: 8px; letter-spacing: 2px; }
+  .welcome-subtitle { font-size: 15px; color: #d4b896; margin-bottom: 32px; line-height: 1.6; }
+  .welcome-desc { background: rgba(0,0,0,0.25); border: 1px solid rgba(255,215,0,0.2); border-radius: 16px; padding: 20px; margin-bottom: 32px; text-align: left; backdrop-filter: blur(10px); }
+  .welcome-desc p { font-size: 14px; color: #e8d5b0; line-height: 1.8; margin-bottom: 8px; }
+  .start-btn { background: linear-gradient(135deg, #c9a227, #8b6914); color: #1a0f00; border: none; padding: 16px 48px; font-size: 18px; font-weight: 700; border-radius: 50px; cursor: pointer; box-shadow: 0 4px 20px rgba(201,162,39,0.4); transition: all 0.3s ease; letter-spacing: 2px; }
+  .start-btn:active { transform: scale(0.96); box-shadow: 0 2px 10px rgba(201,162,39,0.3); }
+
+  .question-page { padding: 40px 20px 30px; }
+  .progress-bar-container { width: 100%; height: 6px; background: rgba(0,0,0,0.3); border-radius: 3px; margin-bottom: 32px; overflow: hidden; }
+  .progress-bar { height: 100%; background: linear-gradient(90deg, #c9a227, #ffd700); border-radius: 3px; transition: width 0.4s ease; box-shadow: 0 0 8px rgba(255,215,0,0.5); }
+  .question-num { font-size: 14px; color: #c9a227; margin-bottom: 12px; font-weight: 600; letter-spacing: 1px; }
+  .question-text { font-size: 20px; font-weight: 600; color: #f5e6c8; line-height: 1.6; margin-bottom: 36px; }
+  .options { display: flex; flex-direction: column; gap: 16px; }
+  .option-btn { background: rgba(255,255,255,0.06); border: 2px solid rgba(255,215,0,0.15); border-radius: 16px; padding: 20px 20px; font-size: 16px; color: #e8d5b0; cursor: pointer; text-align: left; transition: all 0.25s ease; line-height: 1.6; backdrop-filter: blur(8px); display: flex; align-items: flex-start; gap: 14px; }
+  .option-btn:active { transform: scale(0.98); }
+  .option-btn.selected { border-color: #ffd700; background: rgba(255,215,0,0.12); box-shadow: 0 0 20px rgba(255,215,0,0.2); color: #fff8e0; }
+  .option-label { flex-shrink: 0; width: 32px; height: 32px; border-radius: 50%; background: rgba(255,215,0,0.15); border: 2px solid rgba(255,215,0,0.3); display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 15px; color: #ffd700; transition: all 0.25s ease; }
+  .option-btn.selected .option-label { background: #ffd700; color: #1a0f00; border-color: #ffd700; }
+  .option-text { flex: 1; padding-top: 4px; }
+
+  .loading-page { justify-content: center; align-items: center; text-align: center; }
+  .loading-icon { font-size: 72px; margin-bottom: 24px; animation: spin 2s linear infinite; }
+  @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+  .loading-text { font-size: 18px; color: #d4b896; letter-spacing: 2px; }
+
+  .result-page { padding: 20px 16px 30px; }
+  .result-card { background: rgba(0,0,0,0.3); border: 1px solid rgba(255,215,0,0.25); border-radius: 20px; padding: 24px 20px; backdrop-filter: blur(12px); margin-bottom: 20px; box-shadow: 0 8px 32px rgba(0,0,0,0.3); }
+  .result-type { font-size: 52px; font-weight: 800; color: #ffd700; text-shadow: 0 0 20px rgba(255,215,0,0.4); text-align: center; letter-spacing: 6px; margin-bottom: 4px; }
+  .result-role { text-align: center; font-size: 20px; font-weight: 600; color: #f5e6c8; margin-bottom: 4px; }
+  .result-play { text-align: center; font-size: 14px; color: #c9a227; margin-bottom: 20px; }
+  .result-divider { height: 1px; background: linear-gradient(90deg, transparent, rgba(255,215,0,0.4), transparent); margin: 16px 0; }
+  .result-section { margin-bottom: 18px; }
+  .result-section:last-child { margin-bottom: 0; }
+  .section-title { font-size: 14px; font-weight: 700; color: #ffd700; margin-bottom: 8px; display: flex; align-items: center; gap: 6px; }
+  .section-content { font-size: 14px; color: #e8d5b0; line-height: 1.8; }
+
+  .result-actions { display: flex; gap: 12px; margin-top: 8px; }
+  .action-btn { flex: 1; padding: 14px; border-radius: 50px; font-size: 15px; font-weight: 600; cursor: pointer; border: none; transition: all 0.3s ease; letter-spacing: 1px; }
+  .action-btn:active { transform: scale(0.96); }
+  .action-btn.primary { background: linear-gradient(135deg, #c9a227, #8b6914); color: #1a0f00; box-shadow: 0 4px 16px rgba(201,162,39,0.3); }
+  .action-btn.secondary { background: rgba(255,255,255,0.08); color: #ffd700; border: 1.5px solid rgba(255,215,0,0.3); }
+  .action-btn.save { background: rgba(255,215,0,0.15); color: #ffd700; border: 1.5px solid #ffd700; }
+
+  .character-image {
+    width: 240px;
+    height: 240px;
+    margin: 10px auto 18px;
+    border-radius: 20px;
+    overflow: hidden;
+    border: 2px solid rgba(255,215,0,0.4);
+    box-shadow: 0 8px 25px rgba(0,0,0,0.35);
+  }
+  .character-image img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+  .gift-page { padding: 30px 20px; }
+  .gift-card { background: rgba(0,0,0,0.3); border: 1px solid rgba(255,215,0,0.25); border-radius: 20px; padding: 24px 18px; text-align: center; backdrop-filter: blur(12px); }
+  .gift-title { font-size: 26px; color:#ffd700; margin-bottom:10px; }
+  .gift-subtitle { color:#e8d5b0; margin-bottom:22px; }
+  .product-area { height:260px; border:2px dashed rgba(255,215,0,0.35); border-radius:18px; display:flex; align-items:center; justify-content:center; color:#d4b896; margin-bottom:20px; }
+  .product-info h3 { color:#ffd700; margin-bottom:10px; }
+  .product-info p { color:#e8d5b0; line-height:1.8; }
+  .gift-btn { margin-top:24px; width:100%; }
+
+  .share-toast { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); background: rgba(0,0,0,0.85); color: #ffd700; padding: 16px 28px; border-radius: 12px; font-size: 15px; z-index: 100; opacity: 0; pointer-events: none; transition: opacity 0.3s ease; backdrop-filter: blur(10px); border: 1px solid rgba(255,215,0,0.2); }
+  .share-toast.show { opacity: 1; }
+
+  .poster-card { background:rgba(0,0,0,.3); border:1px solid rgba(255,215,0,.3); border-radius:20px; padding:24px; text-align:center; }
+  .poster-title { font-size:20px; color:#ffd700; margin-bottom:15px; }
+  .poster-type { font-size:48px; font-weight:800; color:#ffd700; }
+  .poster-role { font-size:22px; margin:8px; }
+  .poster-image { width:200px; height:200px; margin:15px auto; border-radius:18px; overflow:hidden; border:2px solid rgba(255,215,0,.4); }
+  .poster-image img { width:100%; height:100%; object-fit:cover; }
+  .poster-desc { line-height:1.8; margin:15px 0; }
+  .poster-qrcode { margin-top:20px; }
+  .poster-qrcode img { width:100px; height:100px; object-fit:cover; border:1px dashed #ffd700; }
+
+  .page::-webkit-scrollbar { width: 0; }
+
+  /* 上传状态提示 */
+  #uploadStatus {
+    margin-top: 16px;
+    padding: 10px 14px;
+    border-radius: 10px;
+    font-size: 14px;
+    text-align: center;
+    transition: all 0.3s ease;
+    display: none;
+  }
+  #uploadStatus.show { display: block; }
+  #uploadStatus.loading { background: rgba(255,215,0,0.12); color: #ffd700; border: 1px solid rgba(255,215,0,0.3); }
+  #uploadStatus.success { background: rgba(0,200,0,0.12); color: #8f8; border: 1px solid rgba(0,200,0,0.3); }
+  #uploadStatus.error { background: rgba(200,0,0,0.12); color: #f88; border: 1px solid rgba(200,0,0,0.3); }
+
+  /* 新增：海报页按钮组 */
+  .poster-actions {
+    display: flex;
+    gap: 10px;
+    margin-top: 16px;
+    flex-wrap: wrap;
+  }
+  .poster-actions .action-btn {
+    flex: 1;
+    min-width: 120px;
+  }
+</style>
+</head>
+<body>
+
+<div class="app-container">
+  <!-- Welcome Page -->
+  <div class="page welcome-page active" id="welcomePage">
+    <div class="welcome-icon">🎭</div>
+    <h1 class="welcome-title">测测你的粤剧人格</h1>
+    <p class="welcome-subtitle">纯日常版 · 8道题解锁本命角色</p>
+    <div class="welcome-desc">
+      <p>🎋 8道日常小问题，凭第一反应选A或B</p>
+      <p>🎭 解锁你的专属粤剧本命角色</p>
+    </div>
+    <button class="start-btn" onclick="startTest()">开始测试</button>
+  </div>
+
+  <!-- Question Page -->
+  <div class="page question-page hidden-right" id="questionPage">
+    <div class="progress-bar-container">
+      <div class="progress-bar" id="progressBar" style="width: 0%"></div>
+    </div>
+    <div class="question-num" id="questionNum">第 1 / 8 题</div>
+    <div class="question-text" id="questionText"></div>
+    <div class="options" id="optionsContainer"></div>
+  </div>
+
+  <!-- Loading Page -->
+  <div class="page loading-page hidden-right" id="loadingPage">
+    <div class="loading-icon">🎋</div>
+    <p class="loading-text">正在为你翻查粤剧名册……</p>
+  </div>
+
+  <!-- Result Page -->
+  <div class="page result-page hidden-right" id="resultPage">
+    <div class="result-card" id="resultCard">
+      <!-- Result content injected by JS -->
+    </div>
+    <div class="result-actions">
+      <button class="action-btn secondary" onclick="shareResult()">📤 分享结果</button>
+      <button class="action-btn primary" onclick="openGiftPage()">🎁 解锁个人形象大礼包</button>
+    </div>
+  </div>
+
+  <!-- Poster Page -->
+  <div class="page poster-page hidden-right" id="posterPage">
+    <div class="poster-card" id="posterCard">
+      <div class="poster-title">🎭 我的粤剧人格</div>
+      <div class="poster-type" id="posterType">INTJ</div>
+      <div class="poster-role" id="posterRole">周世显</div>
+      <div class="poster-image"><img id="posterImage" src="" alt="人物形象"></div>
+      <div class="poster-desc" id="posterDesc">性格简介</div>
+      <div class="poster-qrcode"><img src="erweima.png" alt="测试二维码"><p>扫码测试你的粤剧人格</p></div>
+    </div>
+    <!-- 新增：海报页按钮组 -->
+    <div class="poster-actions">
+      <button class="action-btn save" onclick="savePosterAsImage()">💾 保存图片</button>
+      <button class="action-btn primary" onclick="openGiftPage()">🎁 解锁个人形象大礼包</button>
+    </div>
+  </div>
+
+  <!-- Gift Page -->
+  <div class="page gift-page hidden-right" id="giftPage">
+    <div class="gift-card">
+      <div class="gift-title">🎁 恭喜解锁</div>
+      <div class="gift-subtitle">你的专属粤剧人格文创礼包</div>
+      <div class="product-area">商品展示区域<br>（后续放置商品图片）</div>
+      <div class="product-info">
+        <h3>粤剧人格系列文创</h3>
+        <p>人物周边、收藏礼盒、国风设计商品展示区</p>
+      </div>
+      <button class="action-btn primary gift-btn" onclick="goTaobao()">🛍 前往了解</button>
+    </div>
+  </div>
+</div>
+
+<div class="share-toast" id="shareToast">截图分享给朋友吧～</div>
+
+<script>
+// ============================================================
+// 1. SUPABASE 配置（请确认 URL 和 Key 正确）
+// ============================================================
+const supabaseUrl = 'https://zcfhzfzrzizaxgcvxuue.supabase.co';
+const supabaseKey = 'sb_publishable_Upn3ylvYFR4zirkzb_5BlQ_zZJrmbBT';
+
+// ============================================================
+// 2. 题库（24题，每个维度6题）
+// ============================================================
+const fullQuestionBank = [
+  // EI
+  { text: "周末休息，你通常更想？", dimension: "EI", options: [ { label: "A", text: "出门见朋友，人多热闹才开心", value: "E" }, { label: "B", text: "一个人宅着追剧、打游戏，享受独处", value: "I" } ] },
+  { text: "到了一个人多且陌生的聚会，你会？", dimension: "EI", options: [ { label: "A", text: "主动找人聊天，很快就认识新朋友", value: "E" }, { label: "B", text: "先找个角落待着，等别人过来搭话", value: "I" } ] },
+  { text: "工作/学习间歇，你更喜欢？", dimension: "EI", options: [ { label: "A", text: "去茶水间和同事聊聊天，换换脑子", value: "E" }, { label: "B", text: "一个人刷手机或闭目养神", value: "I" } ] },
+  { text: "收到朋友约你周末出去玩的邀请，你第一反应是？", dimension: "EI", options: [ { label: "A", text: "立刻答应，期待见面", value: "E" }, { label: "B", text: "心里有点犹豫，想找个理由推掉", value: "I" } ] },
+  { text: "在团队合作中，你通常？", dimension: "EI", options: [ { label: "A", text: "积极发言，带动气氛", value: "E" }, { label: "B", text: "倾听为主，偶尔插几句", value: "I" } ] },
+  { text: "长假快到了，你更倾向于？", dimension: "EI", options: [ { label: "A", text: "约朋友去旅行，一路热闹", value: "E" }, { label: "B", text: "自己规划一次深度游，享受独处", value: "I" } ] },
+  // SN
+  { text: "看一部电影或小说，你更容易被什么吸引？", dimension: "SN", options: [ { label: "A", text: "精彩真实的情节、细腻的人物关系", value: "S" }, { label: "B", text: "天马行空的设定、藏着的隐喻和脑洞", value: "N" } ] },
+  { text: "学一样新东西，你更偏爱哪种方式？", dimension: "SN", options: [ { label: "A", text: "跟着教程一步步操作，相信实践出真知", value: "S" }, { label: "B", text: "先搞懂整体理念和可能性，再去抠细节", value: "N" } ] },
+  { text: "当你听别人描述一件事时，你更容易？", dimension: "SN", options: [ { label: "A", text: "关注具体细节和数据", value: "S" }, { label: "B", text: "联想到它的象征意义或更大图景", value: "N" } ] },
+  { text: "做饭时，你更倾向于？", dimension: "SN", options: [ { label: "A", text: "严格按菜谱来，分量和时间都精准", value: "S" }, { label: "B", text: "凭感觉自由发挥，偶尔发明新菜式", value: "N" } ] },
+  { text: "看到一幅抽象画，你最先想到的是？", dimension: "SN", options: [ { label: "A", text: "它用的是什么材质和颜色", value: "S" }, { label: "B", text: "它想表达什么情绪或故事", value: "N" } ] },
+  { text: "对于“幸福”，你更倾向于？", dimension: "SN", options: [ { label: "A", text: "每天的小确幸，实实在在的满足", value: "S" }, { label: "B", text: "追寻人生的意义和远大理想", value: "N" } ] },
+  // TF
+  { text: "朋友情绪低落找你吐槽，你第一反应是？", dimension: "TF", options: [ { label: "A", text: "帮他分析问题出在哪，给出理性建议", value: "T" }, { label: "B", text: "先共情安慰：\"我懂，这确实很让人难受\"", value: "F" } ] },
+  { text: "遇到一个重大选择，你更倾向于？", dimension: "TF", options: [ { label: "A", text: "列出利弊，用逻辑权衡，就算显得有点冷血", value: "T" }, { label: "B", text: "听从内心感受，把对人的影响放在第一位", value: "F" } ] },
+  { text: "看新闻时，你更容易被哪一类触动？", dimension: "TF", options: [ { label: "A", text: "事实清晰、数据详实的分析", value: "T" }, { label: "B", text: "当事人情感流露的采访或故事", value: "F" } ] },
+  { text: "在争论中，你通常？", dimension: "TF", options: [ { label: "A", text: "坚持逻辑，指出对方推理的漏洞", value: "T" }, { label: "B", text: "更在意气氛，会主动缓和冲突", value: "F" } ] },
+  { text: "你更欣赏哪种领导者？", dimension: "TF", options: [ { label: "A", text: "理性果断，能做出艰难决策", value: "T" }, { label: "B", text: "善解人意，能凝聚团队", value: "F" } ] },
+  { text: "对于“公平”，你更认同？", dimension: "TF", options: [ { label: "A", text: "规则面前人人平等，按章办事", value: "T" }, { label: "B", text: "要考虑每个人的特殊情况，弹性处理", value: "F" } ] },
+  // JP
+  { text: "筹备一次旅行，你习惯？", dimension: "JP", options: [ { label: "A", text: "提前做好详细攻略，酒店餐厅都订好", value: "J" }, { label: "B", text: "定个大方向就行，其他到了再说，随遇而安", value: "P" } ] },
+  { text: "你的房间或工作桌面通常是？", dimension: "JP", options: [ { label: "A", text: "东西摆放整齐，分门别类，看着清爽", value: "J" }, { label: "B", text: "带着舒服的凌乱感，但自己总能找到东西", value: "P" } ] },
+  { text: "你对时间的态度是？", dimension: "JP", options: [ { label: "A", text: "喜欢制定计划，准时完成任务", value: "J" }, { label: "B", text: "觉得计划赶不上变化，更随性", value: "P" } ] },
+  { text: "处理工作/学习任务时，你更偏向？", dimension: "JP", options: [ { label: "A", text: "先做最难的部分，尽早解决", value: "J" }, { label: "B", text: "从喜欢或简单的内容开始，慢慢推进", value: "P" } ] },
+  { text: "对于截止日期，你通常？", dimension: "JP", options: [ { label: "A", text: "提前完成，留出缓冲时间", value: "J" }, { label: "B", text: "压线完成，最后一刻效率最高", value: "P" } ] },
+  { text: "你更偏爱哪种生活方式？", dimension: "JP", options: [ { label: "A", text: "规律有序，每天大致可预期", value: "J" }, { label: "B", text: "灵活多变，每天都有新惊喜", value: "P" } ] }
+];
+
+// ============================================================
+// 3. 结果数据（删除了 cartoon 和 recommend）
+// ============================================================
+const results = {
+  "INTJ": { role: "周世显", play: "《帝女花》", image: "zhouxianshi.png", sketch: "表面温柔克制，内心深谋远虑。感性只是他的保护色，理性才是他的底色。", scene: "清军破城，他拒绝逃跑，反而在含樟树下与长平公主完婚，饮鸩酒赴死。你以为他在殉情？不，他在完成一件策划已久的终极行为艺术。", quote: "落花满天蔽月光，借一杯附荐凤台上。（表面悲情，其实连死亡都安排得明明白白）", career: "战略咨询师 / 电影导演 / 能把分手写成诗的文案策划" },
+  "INTP": { role: "唐伯虎", play: "《唐伯虎点秋香》", image: "tangbuhu.png", sketch: "天才的孤独在于，笑点太高，泪点太偏，看世界永远在用上帝视角。", scene: "为了追秋香，堂堂解元假装穷书生卖身入华府做佣人。你以为他在为爱发疯？不，他就是想挑战一下这个被规则定死的世界，顺便赢走美人。", quote: "别人笑我太疯癫，我笑他人看不穿。", career: "独立开发者 / 密室设计师 / 把PPT做成脱口秀的产品经理" },
+  "ENTJ": { role: "曹操", play: "《赤壁之战》等", image: "caocao.png", sketch: "天生的领导者，气场强到不需要吼，皱眉就能让大军后退三步。", scene: "赤壁之战前，月夜横槊赋诗《短歌行》。明明大战在即，他却在开个人诗词鉴赏会。输了？无所谓，枭雄连输都要输得千古留名。", quote: "宁可我负天下人，休教天下人负我。", career: "连续创业者 / 上市公司CEO / 年会能把全员说哭的创始人" },
+  "ENTP": { role: "孙悟空", play: "《西游记》系列", image: "sunwukong,png", sketch: "七十二变的不只是外表，还有他永远让人意想不到的脑回路。", scene: "大闹天宫时，把天庭搞得天翻地覆，顺便给自己封了个\"齐天大圣\"。打架不是目的，让权威下不来台才是快乐源泉。", quote: "皇帝轮流做，明年到我家。", career: "脱口秀演员 / 红队蓝队攻防演练专家 / 把甲方怼到心服口服的创意总监" },
+  "INFJ": { role: "长平公主", play: "《帝女花》", image: "changpingongzhu.png", sketch: "温柔不是软弱，是她在废墟之上依然相信理想的勇气。", scene: "亡国公主，面对清廷招降，她选择和驸马在含樟树下饮毒酒殉国。你以为这是悲剧？她嘴角带笑，因为这是她为自己写的终章。", quote: "帝女花，长伴有心郎。夫妻死去与树也同模样。", career: "公益组织创始人 / 心理咨询师 / 能把悼文写成圣经的独立撰稿人" },
+  "INFP": { role: "林黛玉", play: "《红楼梦》", image: "lindaiyu.png", sketch: "她的眼泪不是矫情，是这个粗糙世界里最精确的敏感度测试仪。", scene: "别人赏花她葬花。看着满地落花，她想到的是生命的无常与自己的飘零。不是作，是真的把每一朵花当成了自己的投影。", quote: "花谢花飞花满天，红消香断有谁怜。", career: "独立音乐人 / 插画师 / 在豆瓣写诗写到出圈的情感博主" },
+  "ENFJ": { role: "红娘", play: "《西厢记》", image: "hongniang.png", sketch: "她的人生信条是——你们负责爱，困难让我来。", scene: "小姐崔莺莺还在犹豫要不要写信，她已经翻墙出去找张生了。不是她急着喝喜酒，是她受不了明明相爱的人却在自我内耗。", quote: "愿天下有情人终成眷属。（这句千古名言，就是她推动出来的）", career: "婚庆策划 / 明星经纪人 / 公司里那个能搞定一切的行政大管家" },
+  "ENFP": { role: "祝英台", play: "《梁山伯与祝英台》", image: "zhuyingtai.png", sketch: "别人家的千金在绣花，她女扮男装去读大学。自由不是叛逆，是她的出厂设置。", scene: "和梁山伯同窗三年，暗示了八百次自己是女的，结果对方完全没get到。没关系，她继续热情奔赴，死后化蝶也要一起飞。", quote: "生前不能夫妻配，死后也要共坟台。", career: "间隔年旅行博主 / 策展人 / 永远在组局约朋友出去玩的那个朋友" },
+  "ISTJ": { role: "包拯", play: "《包公审案》系列", image: "baozheng.png", sketch: "你的朋友圈有三天可见，他的脸上只有\"依法办事\"。", scene: "不管你是驸马、国舅还是亲侄子，犯法就铡。面前摆着龙头铡、虎头铡、狗头铡，公平得很——什么身份用什么刀。", quote: "铁面无私辩忠奸。", career: "大法官 / 审计师 / 群聊里专门纠正错别字的管理员" },
+  "ISFJ": { role: "赵五娘", play: "《琵琶记》", image: "zhaowuniang.png", sketch: "她不说爱，但她把自己碗里的每一粒米都留给了你。", scene: "大饥荒年代，丈夫上京赶考一去不回。她在家吃米糠充饥，把仅有的粮食留给公婆。被公婆误会偷吃好东西，她也不解释，默默咽下所有委屈。", quote: "糠与米，两处飞，一贱一贵。奴便是糠，怎比得米。", career: "护士 / 幼师 / 家族群里默默给所有人点赞的那个人" },
+  "ESTJ": { role: "穆桂英", play: "《穆桂英挂帅》", image: "muguiying.png", sketch: "撒娇不如练兵，情话不如军令。她的温柔叫\"全军听令\"。", scene: "临危受命，挂帅出征，大破天门阵。别的将军靠勇猛，她靠的是实打实的排兵布阵。战场上没有男女，只有胜负。", quote: "我不挂帅谁挂帅，我不领兵谁领兵。", career: "女企业家 / 项目经理 / 能把双十一活动安排成军事演习的运营总监" },
+  "ESFJ": { role: "薛宝钗", play: "《红楼梦》", image: "xuebaochai.png", sketch: "所有人的生日她都记得，所有人的难处她都看在眼里，然后悄悄帮你解决。", scene: "黛玉说话刻薄，她不恼；宝玉任性，她包容；长辈面前，她永远得体。别人觉得她圆滑，她只是比谁都早明白人情世故的重量。", quote: "好风凭借力，送我上青云。", career: "人力资源总监 / 公关经理 / 朋友结婚时自动成为总指挥的那个人" },
+  "ISTP": { role: "周瑜", play: "《三气周瑜》等", image: "zhouyu.png", sketch: "颜值与武力值齐飞，精通音律的实干派。别在他面前弹错音，他会回头看你。", scene: "赤壁之战，他指挥若定，一把火烧了曹操的百万大军。群英会上舞剑作歌，你以为他在开派对，其实每一步都是战术。", quote: "既生瑜，何生亮。（终极意难平）", career: "高级程序员 / 赛车手 / 那个话很少但什么都会修的技术大神" },
+  "ISFP": { role: "白素贞", play: "《白蛇传》", image: "baisuzhen.png", sketch: "温柔时是西湖边的春风，爆发时是钱塘江的怒潮，一切只为一个人。", scene: "为救许仙，她挺着孕肚盗仙草、漫金山。法海说人妖不能相恋，她用实际行动回答：规矩是你们定的，爱是我的。", quote: "千年修得共枕眠。", career: "花艺师 / 陶艺家 / 平时温温柔柔，但能为爱的人暴走的宝藏女孩" },
+  "ESTP": { role: "关羽", play: "《过五关斩六将》等", image: "guanyu.png", sketch: "能用青龙偃月刀解决的事，绝不多说一个字。", scene: "千里走单骑，过五关斩六将。你说前面有埋伏？他丹凤眼一眯：\"就是干。\"曹操送他金银美女，他只要大哥的消息。", quote: "降汉不降曹。（义气值拉满）", career: "特种兵 / 极限运动员 / 在健身房默默举铁从不自拍的实干派" },
+  "ESFP": { role: "小青", play: "《白蛇传》", image: "xiaoqing.png", sketch: "姐姐还在酝酿情绪，她已经把剑架在法海脖子上了。", scene: "白素贞被法海压在雷峰塔下，她二话不说，直接开打。打不过？那就修炼百年再回来打。爱恨分明，没有中间商赚差价。", quote: "姐姐你莫怕，有我小青在！", career: "综艺嘉宾 / 潮流店主 / 你身边那个永远第一个冲上去帮闺蜜出头的姐妹" }
+};
+
+// ============================================================
+// 4. 核心逻辑
+// ============================================================
+let currentQuestion = 0;
+let scores = { E: 0, I: 0, S: 0, N: 0, T: 0, F: 0, J: 0, P: 0 };
+let selectedOption = null;
+let isTransitioning = false;
+let currentQuestions = [];
+
+const welcomePage = document.getElementById('welcomePage');
+const questionPage = document.getElementById('questionPage');
+const loadingPage = document.getElementById('loadingPage');
+const resultPage = document.getElementById('resultPage');
+const posterPage = document.getElementById('posterPage');
+const giftPage = document.getElementById('giftPage');
+const progressBar = document.getElementById('progressBar');
+const questionNum = document.getElementById('questionNum');
+const questionText = document.getElementById('questionText');
+const optionsContainer = document.getElementById('optionsContainer');
+const resultCard = document.getElementById('resultCard');
+const shareToast = document.getElementById('shareToast');
+
+function shuffleArray(arr) {
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+function pickQuestions(bank, count = 8) {
+  const grouped = { EI: [], SN: [], TF: [], JP: [] };
+  bank.forEach(q => grouped[q.dimension].push(q));
+  let selected = [];
+  const dimensions = ['EI', 'SN', 'TF', 'JP'];
+  dimensions.forEach(dim => {
+    const pool = grouped[dim];
+    if (pool.length > 0) {
+      const idx = Math.floor(Math.random() * pool.length);
+      selected.push(pool[idx]);
+      pool.splice(idx, 1);
+    }
+  });
+  const remaining = bank.filter(q => !selected.includes(q));
+  const shuffled = shuffleArray([...remaining]);
+  const needed = count - selected.length;
+  const extra = shuffled.slice(0, needed);
+  selected = selected.concat(extra);
+  return shuffleArray(selected);
+}
+
+function switchPage(fromPage, toPage, direction) {
+  isTransitioning = true;
+  fromPage.classList.remove('active');
+  fromPage.classList.add(direction === 'next' ? 'hidden-left' : 'hidden-right');
+  toPage.classList.remove('hidden-left', 'hidden-right');
+  toPage.classList.add('active');
+  setTimeout(() => { isTransitioning = false; }, 500);
+}
+
+function startTest() {
+  currentQuestion = 0;
+  scores = { E: 0, I: 0, S: 0, N: 0, T: 0, F: 0, J: 0, P: 0 };
+  currentQuestions = pickQuestions(fullQuestionBank, 8);
+  renderQuestion();
+  switchPage(welcomePage, questionPage, 'next');
+}
+
+function renderQuestion() {
+  const q = currentQuestions[currentQuestion];
+  questionNum.textContent = `第 ${currentQuestion + 1} / 8 题`;
+  questionText.textContent = q.text;
+  progressBar.style.width = `${(currentQuestion / 8) * 100}%`;
+  selectedOption = null;
+  optionsContainer.innerHTML = '';
+  q.options.forEach((opt, idx) => {
+    const btn = document.createElement('button');
+    btn.className = 'option-btn';
+    btn.innerHTML = `<span class="option-label">${opt.label}</span><span class="option-text">${opt.text}</span>`;
+    btn.onclick = () => selectOption(idx, opt.value);
+    optionsContainer.appendChild(btn);
+  });
+}
+
+function selectOption(idx, value) {
+  if (isTransitioning || selectedOption !== null) return;
+  selectedOption = idx;
+  const btns = optionsContainer.querySelectorAll('.option-btn');
+  btns[idx].classList.add('selected');
+  scores[value]++;
+  setTimeout(() => {
+    if (currentQuestion < 7) {
+      currentQuestion++;
+      renderQuestion();
+    } else {
+      progressBar.style.width = '100%';
+      showResult();
+    }
+  }, 450);
+}
+
+function calculateType() {
+  const e = scores.E, i = scores.I, s = scores.S, n = scores.N, t = scores.T, f = scores.F, j = scores.J, p = scores.P;
+  return (e >= i ? 'E' : 'I') + (s >= n ? 'S' : 'N') + (t >= f ? 'T' : 'F') + (j >= p ? 'J' : 'P');
+}
+
+// ============================================================
+// 5. 使用 Fetch 上传结果（带状态提示和重试）
+// ============================================================
+function showUploadStatus(message, type) {
+  let statusEl = document.getElementById('uploadStatus');
+  if (!statusEl) {
+    statusEl = document.createElement('div');
+    statusEl.id = 'uploadStatus';
+    document.getElementById('resultCard').appendChild(statusEl);
+  }
+  statusEl.textContent = message;
+  statusEl.className = 'show ' + type;
+}
+
+async function uploadResultToSupabase(type, data, retryCount = 0) {
+  const maxRetries = 1;
+  showUploadStatus('⏳ 正在保存结果...', 'loading');
+  
+  try {
+    const response = await fetch(`${supabaseUrl}/rest/v1/test_results`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'apikey': supabaseKey,
+        'Authorization': `Bearer ${supabaseKey}`
+      },
+      body: JSON.stringify({ type, role: data.role, play: data.play })
+    });
+    
+    if (response.ok) {
+      showUploadStatus('✅ 结果已保存成功！', 'success');
+      console.log('上传成功');
+      return;
+    } else {
+      const errorText = await response.text();
+      console.warn('上传失败（状态码 ' + response.status + '）:', errorText);
+      if (retryCount < maxRetries) {
+        showUploadStatus('⏳ 重试中...', 'loading');
+        setTimeout(() => uploadResultToSupabase(type, data, retryCount + 1), 2000);
+      } else {
+        showUploadStatus('❌ 保存失败（服务器错误 ' + response.status + '）', 'error');
+      }
+    }
+  } catch (err) {
+    console.warn('网络异常:', err);
+    if (retryCount < maxRetries) {
+      showUploadStatus('⏳ 网络异常，重试中...', 'loading');
+      setTimeout(() => uploadResultToSupabase(type, data, retryCount + 1), 2000);
+    } else {
+      showUploadStatus('❌ 网络异常，保存失败（请检查网络后重试）', 'error');
+    }
+  }
+}
+
+// ============================================================
+// 6. 结果页渲染
+// ============================================================
+function showResult() {
+  switchPage(questionPage, loadingPage, 'next');
+  setTimeout(() => {
+    const type = calculateType();
+    const data = results[type];
+    renderResult(type, data);
+    uploadResultToSupabase(type, data);
+    switchPage(loadingPage, resultPage, 'next');
+  }, 1800);
+}
+
+function renderResult(type, data) {
+  resultCard.innerHTML = `
+    <div class="result-type">${type}</div>
+    ${data.image ? `<div class="character-image"><img src="${data.image}" alt="${data.role}"></div>` : ''}
+    <div class="result-role">${data.role}</div>
+    <div class="result-play">${data.play}</div>
+    <div class="result-divider"></div>
+    <div class="result-section"><div class="section-title">📝 性格速写</div><div class="section-content">${data.sketch}</div></div>
+    <div class="result-section"><div class="section-title">🎬 经典名场面</div><div class="section-content">${data.scene}</div></div>
+    <div class="result-section"><div class="section-title">💬 人生格言</div><div class="section-content">${data.quote}</div></div>
+    <div class="result-section"><div class="section-title">💼 现代职业映射</div><div class="section-content">${data.career}</div></div>
+  `;
+  resultPage.scrollTop = 0;
+}
+
+// ============================================================
+// 7. 新增：保存海报为图片
+// ============================================================
+function savePosterAsImage() {
+  const posterCard = document.getElementById('posterCard');
+  if (!posterCard) return;
+
+  // 显示提示
+  showToast('⏳ 正在生成图片...');
+
+  html2canvas(posterCard, {
+    scale: 2,               // 高清输出
+    backgroundColor: null,  // 保持透明背景（但卡片本身有背景色）
+    allowTaint: false,
+    useCORS: true,          // 处理跨域图片（如果有）
+    logging: false
+  }).then(canvas => {
+    // 创建下载链接
+    const link = document.createElement('a');
+    link.download = `粤剧人格_${document.getElementById('posterType').textContent}_${document.getElementById('posterRole').textContent}.png`;
+    link.href = canvas.toDataURL('image/png');
+    link.click();
+    showToast('✅ 图片已保存！');
+  }).catch(err => {
+    console.error('截图失败:', err);
+    showToast('❌ 生成图片失败，请重试');
+  });
+}
+
+// ============================================================
+// 8. 其他功能（分享、礼包等）
+// ============================================================
+function restartTest() {
+  if (isTransitioning) return;
+  currentQuestion = 0;
+  scores = { E: 0, I: 0, S: 0, N: 0, T: 0, F: 0, J: 0, P: 0 };
+  currentQuestions = pickQuestions(fullQuestionBank, 8);
+  renderQuestion();
+  switchPage(resultPage, questionPage, 'prev');
+}
+
+function openGiftPage() { switchPage(resultPage, giftPage, 'next'); }
+
+function goTaobao() {
+  const taobaoLink = "";
+  if (taobaoLink) window.location.href = taobaoLink;
+  else alert("淘宝商品链接正在准备中");
+}
+
+function shareResult() {
+  const type = calculateType();
+  const data = results[type];
+  document.getElementById('posterType').textContent = type;
+  document.getElementById('posterRole').textContent = data.role;
+  document.getElementById('posterDesc').textContent = data.sketch;
+  document.getElementById('posterImage').src = data.image || '';
+  switchPage(resultPage, posterPage, 'next');
+}
+
+function showToast(msg) {
+  const toast = document.getElementById('shareToast');
+  toast.textContent = msg || '📤 分享成功！';
+  toast.classList.add('show');
+  setTimeout(() => toast.classList.remove('show'), 2500);
+}
+</script>
+</body>
+</html>
